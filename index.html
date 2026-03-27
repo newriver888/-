@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>英语口语练习助手</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 12px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px 16px;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.5em; }
+        .header p { font-size: 0.7em; opacity: 0.9; }
+        
+        /* 激活按钮 */
+        .activate-btn {
+            background: #ff9800;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .activate-btn.activated { background: #4caf50; }
+        
+        .upload-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px;
+            background: #e8eaf6;
+        }
+        .upload-btn {
+            background: #1e3c72;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+        }
+        .stats {
+            background: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 8px;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px 8px;
+            background: none;
+            border: none;
+            font-size: 0.8em;
+            font-weight: 600;
+            cursor: pointer;
+            color: #666;
+        }
+        .tab-btn.active {
+            background: white;
+            color: #1e3c72;
+            border-bottom: 3px solid #1e3c72;
+        }
+        .content { padding: 16px; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        
+        .practice-card {
+            background: #fafafa;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+        .english-text {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #1e3c72;
+            margin: 16px 0;
+            padding: 16px;
+            background: white;
+            border-radius: 12px;
+            word-break: break-all;
+        }
+        .chinese-text {
+            font-size: 0.9em;
+            color: #666;
+            padding: 10px;
+            background: #e8eaf6;
+            border-radius: 8px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+        .btn {
+            padding: 8px 16px;
+            font-size: 0.8em;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            background: #e0e0e0;
+        }
+        .btn-primary { background: #1e3c72; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-copy { background: #607d8b; color: white; }
+        
+        .answer-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1em;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            margin: 12px 0;
+        }
+        .letter-hint {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin: 12px 0;
+        }
+        .letter-box {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .letter-correct { background: #c8e6c9; color: #2e7d32; border: 2px solid #4caf50; }
+        .letter-wrong { background: #ffcdd2; color: #c62828; border: 2px solid #f44336; }
+        .result-correct { background: #c8e6c9; color: #2e7d32; padding: 10px; border-radius: 8px; }
+        .result-wrong { background: #ffcdd2; color: #c62828; padding: 10px; border-radius: 8px; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📚 英语口语练习助手</h1>
+        <p>点击下方按钮激活语音 | 支持导入词库</p>
+    </div>
+    
+    <div class="activate-btn" id="activateBtn" onclick="activateAudio()">
+        🔊 点击激活语音
+    </div>
+    
+    <div class="upload-group">
+        <input type="file" id="wordFile" accept=".csv,.txt" style="display:none" multiple>
+        <button class="upload-btn" onclick="document.getElementById('wordFile').click()">📁 导入词库</button>
+        <button class="upload-btn" onclick="loadDefault()">📖 默认词库</button>
+        <button class="upload-btn" onclick="clearAll()">🗑️ 清空</button>
+    </div>
+    <div class="stats" id="stats">单词:0</div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('word')">📖 单词</button>
+        <button class="tab-btn" onclick="switchTab('fill')">📝 填空</button>
+    </div>
+
+    <div class="content">
+        <!-- 单词练习 -->
+        <div id="wordTab" class="tab-pane active">
+            <div class="practice-card">
+                <div class="english-text" id="wordDisplay">点击上方激活语音</div>
+                <div class="chinese-text" id="wordMeaning"></div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="speakWord()">🔊 朗读</button>
+                    <button class="btn btn-copy" onclick="copyWord()">📋 复制</button>
+                    <button class="btn btn-success" onclick="randomWord()">🎲 随机</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 填空练习 -->
+        <div id="fillTab" class="tab-pane">
+            <div class="practice-card">
+                <div class="question-text" id="fillQuestion" style="font-size:1.5em;"></div>
+                <input type="text" id="fillInput" class="answer-input" placeholder="输入英文..." oninput="updateHint()" onkeypress="if(event.key==='Enter') checkAnswer()">
+                <div id="letterHint" class="letter-hint"></div>
+                <div id="fillResult"></div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="speakFill()">🔊 朗读</button>
+                    <button class="btn btn-warning" onclick="showAnswer()">💡 提示</button>
+                    <button class="btn btn-success" onclick="checkAnswer()">✓ 检查</button>
+                    <button class="btn btn-info" onclick="nextQuestion()">🎲 下一题</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let wordsList = [];
+    let currentWord = null;
+    let currentFill = null;
+    let audioActivated = false;
+    
+    const defaultWords = [
+        { english: "apple", chinese: "苹果" }, { english: "book", chinese: "书" },
+        { english: "cat", chinese: "猫" }, { english: "dog", chinese: "狗" },
+        { english: "happy", chinese: "快乐的" }, { english: "big", chinese: "大的" }
+    ];
+    
+    function loadDefault() {
+        wordsList = [...defaultWords];
+        updateStats();
+        randomWord();
+        nextQuestion();
+        showToast('已加载默认词库');
+    }
+    
+    function clearAll() {
+        wordsList = [];
+        updateStats();
+        randomWord();
+        nextQuestion();
+        showToast('已清空词库');
+    }
+    
+    function updateStats() {
+        document.getElementById('stats').innerHTML = `📚 单词:${wordsList.length}`;
+    }
+    
+    // 语音激活
+    function activateAudio() {
+        if (audioActivated) {
+            showToast('语音已激活');
+            return;
+        }
+        if (!window.speechSynthesis) {
+            showToast('浏览器不支持语音', true);
+            return;
+        }
+        try {
+            const silent = new SpeechSynthesisUtterance('');
+            silent.volume = 0;
+            window.speechSynthesis.speak(silent);
+            setTimeout(() => {
+                window.speechSynthesis.cancel();
+                audioActivated = true;
+                const btn = document.getElementById('activateBtn');
+                btn.innerHTML = '✅ 语音已激活';
+                btn.classList.add('activated');
+                showToast('语音激活成功！');
+                // 测试语音
+                setTimeout(() => {
+                    const test = new SpeechSynthesisUtterance('Hello');
+                    test.lang = 'en-US';
+                    window.speechSynthesis.speak(test);
+                }, 500);
+            }, 100);
+        } catch(e) {
+            showToast('激活失败，请重试', true);
+        }
+    }
+    
+    function speak(text) {
+        if (!text) return;
+        if (!audioActivated) {
+            showToast('请先点击上方按钮激活语音', true);
+            return;
+        }
+        if (window.speechSynthesis) {
+            try {
+                window.speechSynthesis.cancel();
+                let u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                u.rate = 0.85;
+                window.speechSynthesis.speak(u);
+            } catch(e) {}
+        }
+    }
+    
+    function speakWord() { currentWord && speak(currentWord.english); }
+    function speakFill() { currentFill && speak(currentFill.english); }
+    function copyWord() { if(currentWord){ navigator.clipboard.writeText(currentWord.english); showToast(`已复制: ${currentWord.english}`); } }
+    
+    function randomWord() {
+        if(wordsList.length === 0) return;
+        let idx = Math.floor(Math.random() * wordsList.length);
+        currentWord = wordsList[idx];
+        document.getElementById('wordDisplay').textContent = currentWord.english;
+        document.getElementById('wordMeaning').textContent = `意思: ${currentWord.chinese}`;
+    }
+    
+    function nextQuestion() {
+        if(wordsList.length === 0) return;
+        let idx = Math.floor(Math.random() * wordsList.length);
+        currentFill = wordsList[idx];
+        document.getElementById('fillQuestion').textContent = currentFill.chinese;
+        document.getElementById('fillInput').value = '';
+        document.getElementById('letterHint').innerHTML = '';
+        document.getElementById('fillResult').innerHTML = '';
+    }
+    
+    function updateHint() {
+        if(!currentFill) return;
+        let user = document.getElementById('fillInput').value;
+        let correct = currentFill.english;
+        let hintDiv = document.getElementById('letterHint');
+        if(!user) { hintDiv.innerHTML = ''; return; }
+        let html = '<div style="display:flex;gap:6px;flex-wrap:wrap;">';
+        for(let i=0;i<Math.max(user.length,correct.length);i++){
+            let uc = user[i] || '';
+            let cc = correct[i] || '';
+            let cls = 'letter-box';
+            if(uc && cc && uc.toLowerCase() === cc.toLowerCase()) cls += ' letter-correct';
+            else if(uc) cls += ' letter-wrong';
+            else if(cc) cls += ' letter-current';
+            html += `<div class="${cls}">${uc || cc || '?'}</div>`;
+        }
+        html += '</div>';
+        hintDiv.innerHTML = html;
+    }
+    
+    function showAnswer() {
+        if(currentFill) {
+            showToast(`提示: ${currentFill.english}`);
+        }
+    }
+    
+    function checkAnswer() {
+        if(!currentFill) return;
+        let user = document.getElementById('fillInput').value.trim().toLowerCase();
+        let correct = currentFill.english.toLowerCase();
+        let resultDiv = document.getElementById('fillResult');
+        if(user === correct) {
+            resultDiv.innerHTML = '<div class="result-correct">✓ 回答正确！🎉</div>';
+            playSound(true);
+            setTimeout(() => nextQuestion(), 1500);
+        } else {
+            resultDiv.innerHTML = `<div class="result-wrong">✗ 错误！正确答案: ${correct}</div>`;
+            playSound(false);
+        }
+    }
+    
+    function playSound(isCorrect) {
+        try {
+            let ctx = new (window.AudioContext || window.webkitAudioContext)();
+            let osc = ctx.createOscillator();
+            let gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            if(isCorrect) {
+                osc.frequency.value = 880;
+                gain.gain.value = 0.2;
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.2);
+                osc.stop(ctx.currentTime + 0.2);
+            } else {
+                osc.frequency.value = 440;
+                gain.gain.value = 0.15;
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.25);
+                osc.stop(ctx.currentTime + 0.25);
+            }
+            ctx.resume();
+        } catch(e) {}
+    }
+    
+    function showToast(msg, isErr) {
+        let t = document.createElement('div');
+        t.className = 'toast';
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 2000);
+    }
+    
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById('wordTab').classList.toggle('active', tab === 'word');
+        document.getElementById('fillTab').classList.toggle('active', tab === 'fill');
+    }
+    
+    // 文件上传
+    document.getElementById('wordFile').addEventListener('change', function(e) {
+        let files = Array.from(e.target.files);
+        files.forEach(file => {
+            let reader = new FileReader();
+            reader.onload = function(ev) {
+                let content = ev.target.result;
+                let lines = content.split(/\r?\n/).filter(l => l.trim());
+                let newWords = [];
+                for(let line of lines) {
+                    let parts = line.split(',');
+                    if(parts.length >= 2) {
+                        let en = parts[0].trim();
+                        let zh = parts[1].trim();
+                        if(en && zh && en.toLowerCase() !== 'english') {
+                            newWords.push({ english: en, chinese: zh });
+                        }
+                    }
+                }
+                wordsList.push(...newWords);
+                updateStats();
+                randomWord();
+                nextQuestion();
+                showToast(`已加载 ${newWords.length} 个单词`);
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+    });
+    
+    function init() {
+        loadDefault();
+        // 自动尝试激活
+        setTimeout(() => activateAudio(), 1000);
+    }
+    window.addEventListener('load', init);
+</script>
+</body>
+</html>
